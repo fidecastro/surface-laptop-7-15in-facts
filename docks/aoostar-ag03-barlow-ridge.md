@@ -1,6 +1,6 @@
 # AOOSTAR AG03 (Intel Barlow Ridge `8086:5786`) Card-Facing PCIe Slot: Gen 3 → Gen 1 Error Storm & Cross-GPU Measurements
 
-The hinge-side and trackpad-side tests used an AOOSTAR AG03 connected over USB4 to the 15-inch Surface Laptop 7. Its USB4 router returned `0x57868087` in ROUTER_CS_0 on both ports (vendor `8087`, device `5786`). Linux Thunderbolt sysfs reported device-ROM IDs `8087:1234` and the names “Intel” and “TBT5”. The switch ports returned PCI ID `8086:5786`, listed as the Intel JHL9480 Barlow Ridge bridge. The card-facing link measurements below used Linux 7.3.6 on the hinge-side port with a WX 2100 or a cooled Tesla P4. [PCI ID database](https://raw.githubusercontent.com/pciutils/pciids/master/pci.ids)
+The hinge-side and trackpad-side tests used an AOOSTAR AG03 connected over USB4 to the 15-inch Surface Laptop 7. Its USB4 router returned `0x57868087` in ROUTER_CS_0 on both ports (vendor `8087`, device `5786`). Linux Thunderbolt sysfs reported device-ROM IDs `8087:1234` and the names “Intel” and “TBT5”. The switch ports returned PCI ID `8086:5786`, listed as the Intel JHL9480 Barlow Ridge bridge. The card-facing link measurements below used Linux 7.3.6 with a WX 2100 or a cooled Tesla P4. The physical helper comparison tested the P4 on both USB4 ports. [PCI ID database](https://raw.githubusercontent.com/pciutils/pciids/master/pci.ids)
 
 ---
 
@@ -46,6 +46,14 @@ On the **AMD Radeon Pro WX 2100**, disabling only `amdgpu`'s PCIe Dynamic Power 
 #### Physical NVIDIA helper test
 
 On November 29, 2026, helper `e5020e7` and the kernel’s named-driver reservation bound a held P4 to a freshly loaded NVIDIA 580.196.11 driver on the hinge-side port. UVM loaded and the GPU’s dedicated MSI counted three interrupts by the first open. Both ends briefly reached Gen 1 ×4 at open, then sampled at Gen 3 ×4. The root reported 18 additional corrected errors after open returned. The observer stopped this attempt before CUDA. Detach restored the held function with bus mastering off, and native USB, internal storage and both tunnel power domains returned to baseline.
+
+On a freshly power-cycled hinge-side retry, the same helper again bound the P4 and registered a dedicated NVIDIA MSI. Both the P4 and Intel slot sampled at Gen 3 ×4 just after first open. The root correctable count rose by 16 while the P4 replay count stayed at 739, so this attempt also stopped before CUDA. Both hinge-side runs restored the original host policies, native USB and the NVMe read control.
+
+On the trackpad side, the same kernel and helper bound the same P4 with NVIDIA MSI disabled. Linux registered NVIDIA on INTA, GIC SPI 306 (hardware IRQ 338), shared with PCIe services. Ordinary detach refused while the NVIDIA control device was open and preserved the binding. After 515 ms of stable Gen 3 ×4 samples, NVML reported 7.5 GiB of framebuffer memory and CUDA created a context. The front root then reported one local correctable replay timeout. The observer stopped before loading the compute kernel. The P4’s own replay count stayed at 395 through that observation. Counts of shared-line handler entries cannot identify the source of each interrupt.
+
+On a fresh trackpad-side retry, NVML reported 7.5 GiB. CUDA uploaded 16 KiB, ran a kernel on the P4 and downloaded 16 KiB. The CPU independently verified all 4,096 returned 32-bit words. Both ends of the card-facing link sampled at Gen 3 ×4 across compute. The monitored PCIe counters stayed flat and the P4 replay count held at 439. Linux recorded 13 additional entries into NVIDIA’s handler on the shared INTA line. The trace establishes handler invocation and cannot attribute individual interrupts to the GPU.
+
+The helper refused ordinary detach with an open NVIDIA control client and again with a live CUDA context. Both refusals preserved the binding and trust. Last close returned and the card-facing link dropped to Gen 1 ×4 with replay timeouts again. Detach restored the held P4 with bus mastering off and its original runtime-power setting. The observer removed a newly created, empty `/dev/nvidia-caps` directory after module unload. Both native USB hub pairs and the NVMe control read passed, the dock was deauthorized and both tunnel power domains were off. The kernel journal showed no NVIDIA Xid, kernel oops or fatal AER in the retry interval.
 
 ## What the Traces Rule Out
 

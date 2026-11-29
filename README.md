@@ -23,8 +23,8 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 
 ## Companion Repositories & Software Used
 
-- **Kernel USB4/PCIe driver series:** [`surface-laptop-7-usb4`](https://github.com/fidecastro/surface-laptop-7-usb4) — Qualcomm USB4 host router, tunnelled PCIe root complex, and 15-inch Surface Laptop 7 Device Tree patches used for these measurements (the P4 CUDA benchmarks ran with the research bench on commit `e2ea3c8`).
-- **Userspace eGPU helper:** [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) (developed alongside `scripts/sl7-egpu` in the driver repository) — explicit EL1 per-function attach/detach tooling. On the hinge-side port, helper `e5020e7` reserved the cooled Tesla P4 before loading NVIDIA 580.196.11. The card bound, UVM loaded and Linux counted interrupts on the GPU’s dedicated MSI. [Physical helper measurements](docks/aoostar-ag03-barlow-ridge.md#physical-nvidia-helper-test)
+- **Kernel USB4/PCIe driver series:** [`surface-laptop-7-usb4`](https://github.com/fidecastro/surface-laptop-7-usb4) — Qualcomm USB4 host router, tunnelled PCIe root complex, and 15-inch Surface Laptop 7 Device Tree patches used for these measurements (the 90-second hinge-side P4 benchmark ran with the research bench on commit `e2ea3c8`).
+- **Userspace eGPU helper:** [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) (developed alongside `scripts/sl7-egpu` in the driver repository) — explicit EL1 per-function attach/detach tooling. On kernel build 27, helper `e5020e7` bound a cooled Tesla P4 to NVIDIA 580.196.11 on both ports. The hinge-side trials verified dedicated MSI and stopped on corrected PCIe errors after open. On the trackpad side, CUDA returned 4,096 verified words using shared INTA, and the helper refused detach while the CUDA context was active. [Physical helper measurements](docks/aoostar-ag03-barlow-ridge.md#physical-nvidia-helper-test)
 
 ---
 
