@@ -24,7 +24,7 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 ## Companion Repositories & Software Used
 
 - **Kernel USB4/PCIe driver series:** [`surface-laptop-7-usb4`](https://github.com/fidecastro/surface-laptop-7-usb4) — Qualcomm USB4 host router, tunnelled PCIe root complex, and 15-inch Surface Laptop 7 Device Tree patches used for these measurements (the P4 CUDA benchmarks ran with the research bench on commit `e2ea3c8`).
-- **Userspace eGPU helper:** [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) (developed alongside `scripts/sl7-egpu` in the driver repository) — explicit EL1 per-function attach/detach tooling. Its revised NVIDIA path reserves the card before loading the driver; as of 2026-11-29, that sequence had passed emulation and fixture tests, with its first physical P4 bind still pending.
+- **Userspace eGPU helper:** [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) (developed alongside `scripts/sl7-egpu` in the driver repository) — explicit EL1 per-function attach/detach tooling. On the hinge-side port, helper `e5020e7` reserved the cooled Tesla P4 before loading NVIDIA 580.196.11. The card bound, UVM loaded and Linux counted interrupts on the GPU’s dedicated MSI. [Physical helper measurements](docks/aoostar-ag03-barlow-ridge.md#physical-nvidia-helper-test)
 
 ---
 

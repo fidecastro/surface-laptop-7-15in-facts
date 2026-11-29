@@ -43,6 +43,10 @@ On the **AMD Radeon Pro WX 2100**, disabling only `amdgpu`'s PCIe Dynamic Power 
 
 ---
 
+#### Physical NVIDIA helper test
+
+On November 29, 2026, helper `e5020e7` and the kernel’s named-driver reservation bound a held P4 to a freshly loaded NVIDIA 580.196.11 driver on the hinge-side port. UVM loaded and the GPU’s dedicated MSI counted three interrupts by the first open. Both ends briefly reached Gen 1 ×4 at open, then sampled at Gen 3 ×4. The root reported 18 additional corrected errors after open returned. The observer stopped this attempt before CUDA. Detach restored the held function with bus mastering off, and native USB, internal storage and both tunnel power domains returned to baseline.
+
 ## What the Traces Rule Out
 
 - **Not host Linux PCI config writes:** A tracefs probe on `pci_generic_config_write` covering `PCI Command`, `Link Control`, and `Link Control 2` on both `0000:02:00.0` (Intel slot) and `0000:03:00.0` (GPU) — validated with positive-control Command writes and zero dropped events — recorded **zero host writes selecting Gen 1** on either device.
