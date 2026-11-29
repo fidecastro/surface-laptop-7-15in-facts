@@ -29,4 +29,4 @@ On `x1e80100`, ARM64 **EL2** (hypervisor privilege) is not only about KVM virtua
 ## 3. Summary
 
 - **EL1** is the stable daily-driver configuration on retail Surface UEFI `175.361.235` today, with full USB4/USB3, sleep/wake, and opt-in unprotected eGPU support.
-- **EL2** (or a vendor-provided EL1 runtime IOMMU interface) is required for hardware-enforced IOMMU DMA protection on external USB4 PCIe devices. On `romulus15`, physical EL2 entry, Type-C continuity, internal NVMe survival under `arm-smmu-v3`, and external DMA isolation have **not** been physically tested yet.
+- **EL2** (or a vendor-provided EL1 runtime IOMMU interface) is required for hardware-enforced IOMMU DMA protection on external USB4 PCIe devices. The warm and cold EFI trials on `romulus15` both measured EL1 at entry. Whether another boot path can start Linux at EL2 on this laptop remains open. After a successful EL2 boot, the hardware checks would be USB-C attach events, continued internal NVMe reads under `arm-smmu-v3`, and an external PCIe transfer through a translated IOMMU domain.
