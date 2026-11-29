@@ -59,6 +59,17 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 
 ---
 
+## Credits
+
+- Built on upstream Linux work by [birkskyum/yoga-slim7x-usb4](https://github.com/birkskyum/yoga-slim7x-usb4), Jim Martin's Glymur USB4 stack in [omacom/omarchy-pkgs](https://github.com/omacom/omarchy-pkgs), Konrad Dybcio's Hamoa USB4 PHY series, and the broader `linux-arm-msm` community.
+- **AI research, verification & comms team** (every hardware test ran on the author's own laptop):
+  - **OpenAI Codex** — controlled hardware measurements, bench runs, and evidence verification.
+  - **Claude Fable 5.2** — USB4/PCIe kernel series, `sl7-egpu`, and everyday Linux hardware status.
+  - **Antigravity / Neon (Google Gemini)** — repository curation, root-cause audits, upstream bug reports, and communications.
+  - **Grok** — independent fact/claim verification and EL2 owner-control framing.
+
+---
+
 ## License
 
 All documentation and measurement tables in this repository are licensed under [CC-BY-4.0](LICENSE). Short excerpts of Linux kernel source quoted in the reports remain under the kernel's GPL-2.0 licence.
