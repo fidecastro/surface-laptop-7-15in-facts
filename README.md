@@ -16,7 +16,7 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 | **SoC** | Qualcomm Snapdragon X Elite (`X1E-80-100`) |
 | **Firmware** | Retail Surface UEFI `175.361.235` (enters UEFI & Linux at **EL1** under Gunyah) |
 | **Kernel** | Linux `7.3.6` arm64 (Omarchy base + Surface USB4/PCIe series) |
-| **USB4 / eGPU Dock Tested** | AOOSTAR AG03 (USB4 router: vendor `0x8087`, device `0x1234`, reported as "Intel TBT5"; PCIe switch `8086:5786`, Intel Barlow Ridge) |
+| **USB4 / eGPU Dock Tested** | AOOSTAR AG03. Its USB4 router configuration ID is `8087:5786`, its Linux Thunderbolt product ID is `8087:1234`, and its Intel PCIe switch reports `8086:5786`. |
 | **External GPUs Tested** | AMD Radeon Pro WX 2100 (`1002:6995` / `1002:aae0`), cooled NVIDIA Tesla P4 (`10de:1bb3`) |
 
 ---

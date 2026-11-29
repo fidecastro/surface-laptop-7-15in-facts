@@ -18,8 +18,8 @@ All graphics and compute runs verified host integrity afterward (clean return to
 | AMD WX 2100 HD Audio bidirectional CORB/RIRB DMA | **Pass** (`codec 0x1002aa01`, INTx) | — |
 | AMD WX 2100 offscreen OpenGL/Mesa render (INTx) | **Pass** (64/64 pixels, 0 PCIe errors with DPM off) | Not yet run |
 | AMD WX 2100 offscreen render (**DesignWare MSI**) | **Pass** (64/64 pixels, 41 MSIs, 0 PCIe errors) | N/A (INTx-only at EL1) |
-| NVIDIA Tesla P4 (cooled, R580 `580.196.11` arm64) **DesignWare MSI** + clean close | **Pass** (254–277 ms close, dedicated IRQ `336`) | Not yet run |
-| NVIDIA Tesla P4 **NVML VRAM & CUDA round trip** | **Pass** (7.5 GiB usable, 4,096/4,096 words verified) | Not yet run |
+| NVIDIA Tesla P4 (cooled, R580 `580.196.11` arm64) **DesignWare MSI** + last close returned | **Pass** (254–277 ms close with correctable replay errors) | Not yet run |
+| NVIDIA Tesla P4 **NVML VRAM & CUDA round trip** | **Pass** (7.5 GiB total reported by NVML, 4,096/4,096 words verified) | Not yet run |
 | NVIDIA Tesla P4 **90-second sustained CUDA soak** | **Pass** (6,127 launches, 25,096,192/25,096,192 words, 0 errors during CUDA) | Not yet run |
 | Hardware-enforced IOMMU DMA protection at EL1 | **Unavailable** (see [../firmware/el1-smmu-and-gunyah.md](../firmware/el1-smmu-and-gunyah.md)) | **Unavailable** |
 
@@ -43,7 +43,7 @@ All graphics and compute runs verified host integrity afterward (clean return to
 | Measurement | Single CUDA Round Trip | 90-Second Repeated CUDA Soak |
 | --- | --- | --- |
 | **Driver & IRQ mode** | Unmodified R580 `580.196.11` arm64 + UVM; dedicated DesignWare MSI (`EnableMSI=1`, `trusted_msi=Y`) | Same |
-| **NVML / CUDA memory** | `8,053,063,680` bytes total (**7.5 GiB**), `7,968,522,240` bytes free/usable | **7.5 GiB** reported |
+| **NVML / CUDA memory** | `8,053,063,680` bytes total (**7.5 GiB**), `7,968,522,240` bytes free at the sample | **7.5 GiB** reported |
 | **Post-open admission gate** | 23 paired Gen 3 ×4 samples over `508.6 ms` (0 new errors on all 4 path functions) | 23 paired Gen 3 ×4 samples over `509.7 ms` (0 new errors on all 4 path functions) |
 | **CUDA workload** | 1 SM 6.1 kernel launch, 4,096 32-bit words (16 KiB each way) | **6,127** consecutive uploads, launches, syncs, and downloads over **90.010 s** (unique seed per launch; **95.73 MiB** transferred each way) |
 | **CPU verification** | **4,096 / 4,096** words matched | **25,096,192 / 25,096,192** words matched |

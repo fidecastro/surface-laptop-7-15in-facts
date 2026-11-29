@@ -10,7 +10,7 @@ On `x1e80100`, ARM64 **EL2** (hypervisor privilege) is not only about KVM virtua
 
 - On retail Surface UEFI `175.361.235`, Qualcomm's **Gunyah** hypervisor occupies EL2 before UEFI starts, so UEFI and Linux enter at **EL1**.
 - While Gunyah occupies EL2, `pcie_smmu` is closed to EL1 Linux and Gunyah's ITS emulation stalls on external PCIe hot-removal.
-- Windows avoids Gunyah by invoking Microsoft-signed Secure Launch (`tcblaunch.exe`) during boot to hand EL2 to Hyper-V (`hvaa64.exe`), which then manages `pcie_smmu` for Windows. Retail UEFI exposes no equivalent signed or opt-in EL2 path for Linux.
+- The factory recovery and installation images contain `tcblaunch.exe`. With the WX 2100 enumerated, Windows Recovery reported Hyper-V root-partition privileges and a selected hypervisor IOMMU provider. The diagnostic did not trace the launch handoff or establish the Radeon functions’ individual DMA domains.
 
 ---
 

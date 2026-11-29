@@ -9,6 +9,7 @@ Verified hardware addresses, clocks, retimers, PCIe segments, MMIO windows, and 
 | Property | Hinge-side USB-C port (Router 0) | Trackpad-side USB-C port (Router 1) |
 | --- | --- | --- |
 | **USB4 host router MMIO** | `15600000.usb4` | `15700000.usb4` |
+| **USB4 router configuration ID (ROUTER_CS_0)** | `05c6:0938` | `05c6:0938` |
 | **Host router identity in sysfs** | vendor `0x328`, "Qualcomm Technologies, Inc. / Snapdragon 01A", generation 4 | Same |
 | **Native USB3 controller (`dwc3-qcom`)** | `a600000.usb` | `a800000.usb` |
 | **Tunnelled PCIe root complex** | `1c28000.pcie` (`17cb:0111`) | `1c20000.pcie` (`17cb:0111`) |
@@ -17,6 +18,8 @@ Verified hardware addresses, clocks, retimers, PCIe segments, MMIO windows, and 
 | **USB4 host-router adapters** | 1 (NHI), 2 & 3 (lane), 4 (PCIe), 5 (USB3), 6 & 7 (DP) | Same |
 | **Negotiated USB4 dock rate (AG03)** | 2 lanes × 20 Gb/s bonded (40 Gb/s) | 2 lanes × 20 Gb/s bonded (40 Gb/s) |
 | **Type-C PD / UCSI dependency** | ADSP (`PMIC_RTR_ADSP_APPS` → UCSI) | ADSP (`PMIC_RTR_ADSP_APPS` → UCSI) |
+
+Both host routers returned `0x093805c6` in the first word of router configuration space. The low 16 bits contain the vendor ID and the high 16 bits contain the device ID. The Linux Thunderbolt `vendor` and `device` attributes report the product identity from the router’s device ROM. The observed host sysfs entry exposed a vendor but no numeric `device` attribute. The same distinction applies to the dock. [AG03 measurements](../docks/aoostar-ag03-barlow-ridge.md)
 
 ---
 

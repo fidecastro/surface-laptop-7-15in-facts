@@ -27,7 +27,7 @@ Two separate defects in `drivers/gpu/drm/nouveau/nvkm/` interact badly when prob
 | `0x021c04` | `0x00000001` | Bit 0 set → display engine disabled by fuse (`gm107_devinit_disable()`). |
 | `0x100ce0` | `0x00000000` | `gp102_fb_vidmem_size()` decodes `0` bytes before initialization. |
 
-*(For independent hardware confirmation that the card's GDDR5 is healthy: on the exact same physical card, slot, and kernel build, NVIDIA's proprietary ARM64 R580 driver `580.196.11` initialized the card and reported `8,053,063,680` bytes total / `7.5 GiB` usable VRAM via NVML and completed 6,127 verified CUDA launches with zero PCIe errors during compute.)*
+*(On the same card and slot, NVIDIA R580.196.11 initialized the P4 and NVML reported 7.5 GiB total VRAM. The host verified 6,127 CUDA transforms using one repeatedly reused 16 KiB allocation. This verified data transfer for that workload. Full-capacity VRAM integrity remains untested.)*
 
 ### 2. Stock Nouveau probe observation
 
@@ -91,7 +91,7 @@ In `drivers/gpu/drm/nouveau/nvkm/subdev/fb/ramgp102.c:12-30`:
 			    (size - rsvd_head - rsvd_tail) >> NVKM_RAM_MM_SHIFT,
 			    1);
 ```
-If `size < (u64)rsvd_head + rsvd_tail + (1ULL << NVKM_RAM_MM_SHIFT)`, `size - rsvd_head - rsvd_tail` underflows before shifting right by `NVKM_RAM_MM_SHIFT`.
+The unsigned subtraction wraps when `size < (u64)rsvd_head + rsvd_tail`. At the exact reservation boundary, or with less than one full page left above it, the shifted result is zero. A guard needs to handle both conditions.
 
 **Fix direction:** Validate `size` before calling `nvkm_ram_new_()` (requiring at least one `NVKM_RAM_MM_SHIFT` page after `rsvd_head + rsvd_tail`, and returning `-EINVAL` with a clear `nvkm_error()` message otherwise). A candidate guard compiled cleanly under arm64 Kbuild and passed seven offline boundary unit tests (covering `0`, `960 KiB`, exact reservation boundary, minimum valid page, and `8 GiB`).
 

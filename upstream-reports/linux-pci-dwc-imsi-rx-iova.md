@@ -21,11 +21,11 @@ Consequently, on both branches of `dw_pcie_msi_host_init()`, `pp->msi_data` can 
 
 ## Concrete trigger examined
 
-On the 15-inch Snapdragon X Elite Surface Laptop 7 (`microsoft,romulus15`), the hinge-side USB4 tunnelled PCIe root (`pcie@1c28000`) uses DWC iMSI-RX (`msi0`–`msi7`, no `msi-map`/`msi-parent`) with `"config"` at `0x4_0010_0000` (> 4 GiB) and host `ranges` at `[0x4000_0000, 0x4fff_ffff]` and `[0x4_1000_0000, 0x4_ffff_ffff]`. Because the platform controller node has no `iommus` property of its own (`of_iommu_configure_dev()` does not inherit parent `iommus` or parse `iommu-map`) and no non-empty `dma-ranges`, `dmam_alloc_coherent()` uses `dma_direct` (`Zone DMA`) and returns a 32-bit physical RAM address in `[0x8080_0000, 0xffff_ffff]` — directly inside the unreserved `[0x5000_0000, 0xffff_ffff]` top-down 32-bit IOVA range of downstream endpoints.
+On the 15-inch Snapdragon X Elite Surface Laptop 7 (`microsoft,romulus15`), the hinge-side USB4 tunnelled PCIe root (`pcie@1c28000`) uses DWC iMSI-RX (`msi0`–`msi7`, no `msi-map`/`msi-parent`) with `"config"` at `0x4_0010_0000` (> 4 GiB) and host `ranges` at `[0x4000_0000, 0x4fff_ffff]` and `[0x4_1000_0000, 0x4_ffff_ffff]`. Because the platform controller node has no `iommus` property of its own (`of_iommu_configure_dev()` does not inherit parent `iommus` or parse `iommu-map`) and no non-empty `dma-ranges`, `dmam_alloc_coherent()` uses `dma_direct` (`Zone DMA`) and can select a 32-bit physical RAM address in `[0x8080_0000, 0xffff_ffff]` — directly inside the unreserved `[0x5000_0000, 0xffff_ffff]` top-down 32-bit IOVA range of downstream endpoints.
 
 ## Evidence status
 
-- **Proven by source audit (`v7.3.6`):** Allocator overlap between `pp->msi_data` and endpoint IOVA domains; absence of any IOMMU reserved region for `pp->msi_data` across both `arm-smmu-v3` and `virtio-iommu`.
+- **Source audit (Linux 7.3.6).** The candidate MSI target and the endpoint allocation range can overlap. The audited paths have no explicit reservation for this target. Other platform reservations can still exclude a particular address.
 - **Not yet verified on hardware:** Runtime `pp->msi_data` value on a live protected PCIe boot, silicon-specific iMSI-RX TLP match granularity (1-DW MWr vs. wider MWr/MRd), and an observed dropped write or spurious interrupt.
 
 ## Candidate upstream fix direction

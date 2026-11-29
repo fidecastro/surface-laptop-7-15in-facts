@@ -20,7 +20,7 @@ Retail Surface UEFI boots Qualcomm's Gunyah hypervisor at EL2 and enters UEFI an
 | **Gunyah SMCCC & native HVC paravirtual IOMMU / RM** | Physical SMCCC probes + offline hypervisor binary analysis | Both SMCCC and native HVC immediates in the retail hypervisor image stop at `0x68` / `0x6068`. None of the published Gunyah RM info-area (`0x6a`/`0x77`), virtual PCI create (`0x606C`), virtual SMMUv2 create (`0x6079`), virtio-IOMMU configure (`0x6081`), or stream bind/unbind (`0x6090`/`0x6091`) calls exist in the image. |
 | **UEFI preboot PCIe SMMU SMC (`0x02001506`)** | Physical live `IS_CALL_AVAIL` + offline UEFI HAL & hypervisor disassembly | **Key trap for future researchers (details below):** `QCOM_SCM_SVC_SMMU_PROGRAM` (`0x15`) cmd `0x06` (`0x02001506`) is used by UEFI before `ExitBootServices()` and **still returns `status=0, availability=1`** to live EL1 `QCOM_SCM_INFO_IS_CALL_AVAIL` queries (while absent `0x02001501` and invalid `0x020015ff` return `availability=0`). However, in the retail hypervisor's 34-entry HLOS SMC dispatch table, `0x02001506` is **statically bound to a 3-instruction reject stub that unconditionally returns `-3`** without reading any arguments. |
 | **Standard ACPI / bus guest IOMMU transports** | Physical preboot ACPI capture + live Linux sysfs | No VIOT, PRMT, PCCT, virtio-MMIO/PCI, FF-A, or TEE device present. SDEV lists only the secure camera ISP (`QCOM0CCC`). SCMI Base 2.0 discovery answers only Performance (`0x13`, v4.0) and Qualcomm extension (`0x80`, v1.0 / MEMLAT). |
-| **Legacy Qualcomm IOMMU & Windows drivers** | Source & factory-package audit (928 Windows payloads) | Linux `qcom_iommu.c` targets SMMU v1/v2; Windows `qcsmmu8380` / `qciommuext8380.inf` target SMMU-500 (`0x15000000` / `0x03da0000`). Windows protects PCIe on this laptop by using Secure Launch (`tcblaunch.exe`) to replace Gunyah with Microsoft Hyper-V (`hvaa64.exe`) at EL2 and running as Hyper-V root partition (`HalpHvIommu=1`). No confirmed runtime caller of `0x02001506` was found across the inspected Windows payloads (indirect dispatch not ruled out by literal scan alone). |
+| **Legacy Qualcomm IOMMU & Windows drivers** | Source & factory-package audit (928 Windows payloads) | Linux `qcom_iommu.c` targets SMMU v1/v2; Windows `qcsmmu8380` / `qciommuext8380.inf` target SMMU-500 (`0x15000000` / `0x03da0000`). With the Radeon enumerated, Windows Recovery reported a Hyper-V root partition and a selected hypervisor IOMMU provider (`HalpHvIommu=1`). The domain of each Radeon function and the boot-time EL2 transition remain unmeasured. No confirmed runtime caller of `0x02001506` was found across the inspected Windows payloads (indirect dispatch not ruled out by literal scan alone). |
 
 ### Detail on the `0x02001506` Preboot-Only Trap
 
@@ -41,17 +41,8 @@ Offline checks against the `7.3.6` Surface Laptop 7 DTB and physical IORT identi
 
 ---
 
-## 4. Practical Impact and What a Supported Firmware Path Would Look Like
+## 4. What remains to establish protected external DMA
 
-On this same Surface Laptop 7 running Linux `7.3.6` at EL1, USB4 host-router bring-up, USB3 tunnelling, PCIe tunnelling, DesignWare PCI MSI delivery, AMD eGPU rendering (`amdgpu`), and sustained NVIDIA CUDA compute (`R580`, 6,127 verified launches over 90 s) have all now been demonstrated on hardware. The missing piece is not Linux USB4 or PCIe driver support — it is **IOMMU DMA protection** for external PCIe devices.
+On retail EL1 Linux the tested driver kept external PCIe functions held by default. Explicitly trusting one function permitted unprotected audio DMA, Radeon rendering or NVIDIA CUDA. The internal NVMe controller remained in use throughout those tests.
 
-Because retail Surface UEFI `175.361.235` enters Linux at EL1 with `pcie_smmu` (`0x15400000`) closed to HLOS and exposes no active runtime IOMMU interface, Linux users on this hardware currently face an unnecessary three-way trade-off:
-1. Disable external USB4 PCIe devices entirely (the safe kernel default);
-2. Explicitly opt into unprotected EL1 DMA for trusted devices only; or
-3. Rely on unsupported EL2 boot workarounds that carry known daily-driver regressions (suspend, hardware video decode, CDSP).
-
-From a Linux engineering standpoint, either of two standard, well-understood firmware capabilities from Microsoft and Qualcomm would resolve this cleanly without weakening Windows security or Secure Boot:
-- **An optional UEFI firmware setting to boot third-party operating systems at EL2** (leaving Windows on its normal Secure Launch / Hyper-V path while allowing Linux to own `pcie_smmu` and apply strict `IOMMU_DOMAIN_DMA` isolation to external USB4 PCIe ports); or
-- **A standard, documented runtime IOMMU interface exposed to EL1** (for example, ACPI VIOT / `virtio-iommu` or an active, supported SMMUv3 programming service that Linux can query and use post-`ExitBootServices()`).
-
-Either path would immediately allow Linux to protect external USB4/Thunderbolt PCIe devices by default on Surface Snapdragon laptops using mainline kernel mechanisms.
+A supported EL2 handoff or a firmware-provided IOMMU service for EL1 are possible routes to protection. Either would still need a Linux provider covering the external requester IDs, a verified translated domain for each external function, and continued operation of internal storage. These remain open hardware tests.

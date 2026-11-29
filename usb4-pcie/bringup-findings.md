@@ -26,7 +26,7 @@ Verified hardware discoveries made while bringing up USB4, USB3 tunnelling, and 
 ## 5. Hinge DesignWare iMSI-RX Requires `PARF_INT_ALL_MSI_DEV_0_7` in `PARF_INT_ALL_MASK`
 - **Symptom:** With `PARF_INT_ALL_MASK` (`0x22c`) set to only `PARF_INT_ALL_LINK_DOWN` (`BIT(1)`), hinge endpoint MSI timed out on HD Audio (`1002:aae0`).
 - **Verified fix:** Include `PARF_INT_ALL_MSI_DEV_0_7` (`GENMASK(30, 23)`) in `PARF_INT_ALL_MASK` when `pci->pp.use_imsi_rx` is true (matching mainline `pcie-qcom.c` for `x1e80100`).
-- **Hardware proof:** Verified real edge-triggered DesignWare PCI MSI delivery on IRQ `336` (separate from root GICv3 IRQ `328`) on both AMD `amdgpu` (41 entries during draw) and NVIDIA `R580` (13–214 entries, eliminating the shared-IRQ close hang).
+- **Hardware proof:** The hinge-side GPU had its own edge-triggered DesignWare MSI. In the Radeon run, Linux assigned IRQ `336` to the GPU and IRQ `328` to root services. The GPU handler ran 41 times over the render client’s lifetime, including 20 entries during draw and readback. The P4 runs also delivered dedicated MSI and completed the last close. Linux IRQ numbers can vary across boots.
 
 ## 6. Planned Deauthorization Completion Timeout & Root-Port Disconnection Hazard
 - **Symptom:** Writing `authorized=0` tore down USB4 PCIe tunnel adapters ~20 ms before `PARF_INT_ALL_LINK_DOWN` fired, logging root-port `CmpltTO` and failed AER recovery even with zero endpoint drivers bound and bus mastering off.

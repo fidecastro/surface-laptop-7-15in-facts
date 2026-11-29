@@ -1,17 +1,18 @@
 # AOOSTAR AG03 (Intel Barlow Ridge `8086:5786`) Card-Facing PCIe Slot: Gen 3 → Gen 1 Error Storm & Cross-GPU Measurements
 
-Measured on Linux `7.3.6` (arm64, Surface Laptop 7 15", USB4 40 Gb/s = 2 × 20 Gb/s bonded lanes) with an AOOSTAR AG03 Thunderbolt 5 / USB4 eGPU dock (USB4 router: vendor `0x8087`, device `0x1234`, reported as "Intel TBT5"; PCIe switch `8086:5786`, Intel Barlow Ridge) and two independent GPUs: an AMD Radeon Pro WX 2100 (`1002:6995`, Polaris 12) and a cooled NVIDIA Tesla P4 (`10de:1bb3`, Pascal GP104).
+The hinge-side and trackpad-side tests used an AOOSTAR AG03 connected over USB4 to the 15-inch Surface Laptop 7. Its USB4 router returned `0x57868087` in ROUTER_CS_0 on both ports (vendor `8087`, device `5786`). Linux Thunderbolt sysfs reported device-ROM IDs `8087:1234` and the names “Intel” and “TBT5”. PCI configuration space on the switch ports returned `0x57868086`, or `8086:5786`. The card-facing link measurements below used Linux 7.3.6 on the hinge-side port with a WX 2100 or a cooled Tesla P4.
 
 ---
 
 ## Summary
 
-Across both an AMD GPU (`amdgpu`) and an NVIDIA GPU (`R580 580.196.11`), the card-facing PCIe ×4 slot on the AOOSTAR AG03 is **completely error-free at Gen 3 ×4 (8.0 GT/s)** — including verified offscreen rendering, DesignWare PCI MSI delivery, and **90 seconds / 6,127 consecutive CUDA kernel launches (25,096,192 verified 32-bit words)** with zero PCIe bus errors.
+The monitored PCIe counters stayed flat during the WX 2100 draws with PCIe dynamic power management disabled and during the P4’s 90-second CUDA run. In an earlier P4 trial, the root correctable count rose by 15 after open returned while both link ends sampled at Gen 3 ×4. That run stopped before CUDA. The samples do not establish when those errors originated.
 
-However, whenever **either GPU's driver/firmware downshifts that card-facing PCIe slot from Gen 3 ×4 to Gen 1 ×4 (2.5 GT/s)**:
+The traces captured the following behavior around transitions of the card-facing link from Gen 3 ×4 to Gen 1 ×4 (2.5 GT/s). The component that initiated each transition remains undetermined.
+
 1. Correctable PCIe link errors erupt immediately while the slot sits at Gen 1 (`RxErr` on the Intel downstream switch port with AMD; Data Link Layer Replay Timer Timeouts on the GPU with NVIDIA);
 2. Roughly **62–364 ms after the Gen 1 transition**, the Intel downstream switch port's `LNKCTL2` Target Link Speed changes from **Gen 3 (`0x0043`) to Gen 1 (`0x0041`) with zero host PCI configuration writes**;
-3. Once the slot returns to Gen 3 ×4, error counters flatten completely;
+3. In the admitted CUDA run, the counters stabilized after open and remained flat throughout compute.
 4. After unloading the GPU driver, degraded slot behavior can persist across fresh enumerations until the **AG03 enclosure itself is power-cycled**.
 
 On the **AMD Radeon Pro WX 2100**, disabling only `amdgpu`'s PCIe Dynamic Power Management bit (`amdgpu.ppfeaturemask=0xfff7bffb`, clearing `PP_PCIE_DPM_MASK` bit `0x4`) kept the slot locked at Gen 3 ×4 and reduced PCIe errors from **1,402 to 0** across repeated verified draws.
@@ -36,7 +37,7 @@ On the **AMD Radeon Pro WX 2100**, disabling only `amdgpu`'s PCIe Dynamic Power 
 | Held baseline (driverless, after AG03 power cycle) | Gen 3 ×4 (all samples) | **0 errors** | Clean BAR0 reads (`0x134000a1`) |
 | `nvidia.ko` bind & `/dev/nvidiactl` open | Gen 3 ×4 (all samples) | **0 errors** | — |
 | Blocking `open(/dev/nvidia0)` (~1 s total) | Drops Gen 3 → Gen 1 at ~388–461 ms (`INTEL LNKCTL2` shifts `0x43 → 0x41` 62–153 ms later); returns to Gen 3 by ~980 ms | P4 DLL Replay Timer Timeouts climb during Gen 1 dip (~592–719), then **plateau flat** once back at Gen 3 | Reproduced with stock settings, `RMPcieLinkSpeed=0x80000000`, `0x80000004`, and `NVreg_EnablePCIeGen3=1` |
-| **Sustained CUDA soak (90.010 s, dedicated MSI)** | **Gen 3 ×4 in 28,329 / 28,329 paired samples** | **0 new errors** on all 4 path functions (P4 flat at `719`, root flat at `847`) | **6,127 CUDA launches**, 95.73 MiB each way, **25,096,192 / 25,096,192 words verified**, 214 MSI deliveries, zero Xids |
+| **Sustained CUDA soak (90.010 s, dedicated MSI)** | **Gen 3 ×4 in 28,329 / 28,329 paired samples** | **0 new errors** on all 4 path functions (P4 flat at `719`, root flat at `847`) | **6,127 CUDA launches**, 95.73 MiB each way, **25,096,192 / 25,096,192 words verified**, 214 cumulative MSI handler entries by last close, zero Xids |
 | Last `close(/dev/nvidia0)` & cleanup | Drops back to Gen 1 ×4; stays Gen 1 during cleanup | Replays resume at Gen 1 (reaching ~21.8k–24.4k total by teardown); no fatal/nonfatal errors, no Xids | With dedicated MSI, close returned cleanly in 254–277 ms (with shared legacy INTx, the AER burst previously starved `free_irq → __synchronize_irq`) |
 | Fresh held enumeration *without* AG03 power cycle | Degraded | Correctables continued climbing (`165 → 225`) even driverless | **Cleared completely by cycling AG03 enclosure power** |
 
