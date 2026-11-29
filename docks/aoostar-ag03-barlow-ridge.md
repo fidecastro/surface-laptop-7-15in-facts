@@ -1,6 +1,6 @@
 # AOOSTAR AG03 (Intel Barlow Ridge `8086:5786`) Card-Facing PCIe Slot: Gen 3 → Gen 1 Error Storm & Cross-GPU Measurements
 
-The hinge-side and trackpad-side tests used an AOOSTAR AG03 connected over USB4 to the 15-inch Surface Laptop 7. Its USB4 router returned `0x57868087` in ROUTER_CS_0 on both ports (vendor `8087`, device `5786`). Linux Thunderbolt sysfs reported device-ROM IDs `8087:1234` and the names “Intel” and “TBT5”. PCI configuration space on the switch ports returned `0x57868086`, or `8086:5786`. The card-facing link measurements below used Linux 7.3.6 on the hinge-side port with a WX 2100 or a cooled Tesla P4.
+The hinge-side and trackpad-side tests used an AOOSTAR AG03 connected over USB4 to the 15-inch Surface Laptop 7. Its USB4 router returned `0x57868087` in ROUTER_CS_0 on both ports (vendor `8087`, device `5786`). Linux Thunderbolt sysfs reported device-ROM IDs `8087:1234` and the names “Intel” and “TBT5”. The switch ports returned PCI ID `8086:5786`, listed as the Intel JHL9480 Barlow Ridge bridge. The card-facing link measurements below used Linux 7.3.6 on the hinge-side port with a WX 2100 or a cooled Tesla P4. [PCI ID database](https://raw.githubusercontent.com/pciutils/pciids/master/pci.ids)
 
 ---
 
@@ -57,7 +57,7 @@ On the **AMD Radeon Pro WX 2100**, disabling only `amdgpu`'s PCIe Dynamic Power 
 1. **Physical-layer Receiver Error (`RxErr`, correctable bit `0x0001`):** Bad symbol received at the port counting it. On the WX 2100, these landed on the Intel downstream port (`0000:02:00.0`) only while the slot was at Gen 1.
 2. **Data Link Layer Replay Timer Timeout (correctable bit `0x1000`):** Transmitter retransmitting a TLP after receiving no ACK. On the P4, these climbed exclusively around the Gen 1 dips and stayed completely flat across 90 seconds of Gen 3 ×4 CUDA.
 3. **Advisory Non-Fatal (correctable bit `0x2000`, with UR/RMA):** A refused MMIO read completing as `0xffffffff` (e.g., on an unconfigured/held device) — protocol refusal, not a signal-integrity fault.
-4. **Completion Timeout after link-down (uncorrectable non-fatal):** An outstanding transaction lost when a tunnel/link drops — unrelated to steady-state Gen 1 link quality.
+4. **Completion Timeout after link-down (uncorrectable non-fatal).** The root logged this during planned deauthorization in a control run where the GPU had no driver and endpoint bus mastering stayed off. GPU-initiated DMA was unnecessary to reproduce the timeout. The requester remains unidentified. [Teardown measurement](../usb4-pcie/bringup-findings.md#6-planned-deauthorization-completion-timeout--root-port-disconnection-hazard)
 
 Also note when sampling links: **`LNKSTA` (current negotiated speed) changes first; `LNKCTL2` (target link speed) lags by 60–360 ms.**
 
@@ -73,3 +73,9 @@ Also note when sampling links: **`LNKSTA` (current negotiated speed) changes fir
 
 - **Second-host comparison (deferred):** We have not yet tested this same AG03 + P4/WX 2100 + cable on a second Thunderbolt/USB4 host (or the P4 in a native PCIe slot) to determine whether the Gen 1 failure follows the AG03 enclosure across hosts or involves an interaction specific to this host/dock pairing.
 - **Wire-level initiator:** Config-space polling at ~20 ms and host write tracing rule out Linux host config writes, but cannot prove whether the first physical error preceded or followed the initial Gen 1 step at sub-millisecond granularity.
+
+## Reports from other hosts
+
+The AG03 manual recommends checking cable seating, reinstalling the graphics driver and selecting a high-performance host power plan when bandwidth is unexpectedly low. These are general Windows troubleshooting steps. [AG03 instruction manual, troubleshooting](https://manuals.plus/aoostar/ag03-thunderbolt-5-egpu-dock-manual)
+
+One owner reported freezes with an RTX 2070 and RTX 3070 after NVIDIA driver installation on an Alienware laptop, then reported success on a Dell Thunderbolt 5 laptop. The Dell post leaves the GPU unspecified. The thread gives no card-facing PCIe speed or replay counters for either result. [AG03 owner’s Windows comparisons](https://egpu.io/forums/pc-setup/aoostar-ag03-with-thunderbolt-3-not-working/)

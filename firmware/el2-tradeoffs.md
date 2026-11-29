@@ -8,7 +8,7 @@ High-level conceptual overview of ARM64 exception levels on retail Snapdragon X 
 
 On `x1e80100`, ARM64 **EL2** (hypervisor privilege) is not only about KVM virtualization — it controls ownership of the **PCIe SMMUv3 (`0x15400000`)** and hardware **GICv3 ITS**.
 
-- On retail Surface UEFI `175.361.235`, Qualcomm's **Gunyah** hypervisor occupies EL2 before UEFI starts, so UEFI and Linux enter at **EL1**.
+- On the 15-inch Surface with retail UEFI `175.361.235`, the EFI trial measured EL1 on entry after both a warm restart and a cold start. It returned to the boot manager before Linux started. The device-tree overlay describes hardware for a kernel that has already entered at EL2. It cannot change the entry level.
 - While Gunyah occupies EL2, `pcie_smmu` is closed to EL1 Linux and Gunyah's ITS emulation stalls on external PCIe hot-removal.
 - The factory recovery and installation images contain `tcblaunch.exe`. With the WX 2100 enumerated, Windows Recovery reported Hyper-V root-partition privileges and a selected hypervisor IOMMU provider. The diagnostic did not trace the launch handoff or establish the Radeon functions’ individual DMA domains.
 
@@ -16,14 +16,14 @@ On `x1e80100`, ARM64 **EL2** (hypervisor privilege) is not only about KVM virtua
 
 ## 2. Known Trade-Offs (EL1 vs. EL2 on X1E / Surface Hardware)
 
-| Capability / Subsystem | Retail EL1 (Measured on `romulus15`) | EL2 (Upstream `x1-el2.dtso` & Community Reports) |
+| Capability / Subsystem | Retail EL1 (Measured on `romulus15`) | EL2 evidence and open measurements |
 | --- | --- | --- |
 | **External USB4 PCIe DMA isolation** | Unavailable (`pcie_smmu` closed to HLOS; explicit opt-in unprotected DMA only) | Possible if Linux owns `pcie_smmu` (`0x15400000`) with external segment `0`/`1` `iommu-map` and `SIDSIZE >= 19` *(unmeasured on `romulus15`)* |
 | **GICv3 ITS on external PCIe** | Broken under Gunyah on hot-unplug (hinge uses DesignWare iMSI-RX; trackpad uses INTx) | Hardware GICv3 ITS directly owned by Linux *(unmeasured on `romulus15`)* |
-| **Deep system sleep** | Works (0.347 W asleep over 9.1 h; USB4 dock torn down and rebuilt on wake), but a stock install wakes by itself and only the power button wakes it: see [../hardware/everyday-status.md](../hardware/everyday-status.md) | Reported broken on Surface X1E at EL2 (`s2idle` only) |
+| **Deep system sleep** | Deep sleep drew 0.347 W over 9.1 h with the wake-source workaround. With that setup, the power button wakes the laptop. [EL1 sleep conditions](../hardware/everyday-status.md) | Unmeasured on `romulus15`. A Surface Pro 11 tester measured 880 seconds in `s2idle` at EL2. Deep sleep on the laptop remains an open test. [Surface Pro 11 report](https://lists.openwall.net/linux-kernel/2026/10/18/851) |
 | **Hardware video decode (`iris`)** | Available | Disabled in upstream `x1-el2.dtso` |
-| **Compute DSP (`cdsp`)** | Available | Reported disabled in Surface EL2 setups |
-| **ADSP & USB-C Type-C continuity** | Works cleanly | Requires keeping DSP streams off `apps_smmu` (commit `8ba94ea5c001`, not in shipped `v7.3.6` `x1-el2.dtso`); SMP2P version (`v1`/`v2`) on `romulus15` at EL2 unmeasured |
+| **Compute DSP (`cdsp`)** | Available | CDSP operation at EL2 is unmeasured on `romulus15` |
+| **ADSP & USB-C Type-C continuity** | Both ports depend on the running ADSP for Type-C events | The generic overlay from `8ba94ea5c001` passed the offline Surface board check. ADSP operation, SMP2P version and Type-C events still need a physical EL2 measurement. [DSP overlay evidence](el1-smmu-and-gunyah.md#3-device-tree-gaps-relevant-to-el2-on-microsoftromulus15) |
 | **KVM virtualization** | Unavailable at EL1 | Available at EL2 |
 
 ## 3. Summary
