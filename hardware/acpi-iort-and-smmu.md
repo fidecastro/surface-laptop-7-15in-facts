@@ -19,8 +19,12 @@ Verified from the physical ACPI IORT table on retail Surface UEFI `175.361.235` 
 | --- | --- | --- | --- |
 | Segment `0` (`0000`) | Hinge-side USB4 tunnelled PCIe root (`1c28000.pcie`) | `0x00000` – `0x0ffff` | `0x00300`, `0x00301` (eGPU endpoint functions behind AG03 switch) |
 | Segment `1` (`0001`) | Trackpad-side USB4 tunnelled PCIe root (`1c20000.pcie`) | `0x10000` – `0x1ffff` | `0x10300`, `0x10301` (eGPU endpoint functions behind AG03 switch) |
-| Segments `3`–`5` | Internal PCIe controllers (`pcie3`–`pcie5`) | `0x30000` – `0x5ffff` | Internal Wi-Fi, etc. |
-| Segment `6` (`0006`) | Internal NVMe SSD (`pcie6a`) | `0x60000` – `0x6ffff` | `0x60100` (internal NVMe namespace controller) |
+| Segment `3` (`0003`) | Internal: microSD reader (Realtek RTS5261, `10ec:5261`) | `0x30000` – `0x3ffff` | — |
+| Segment `4` (`0004`) | Internal: Wi-Fi (WCN7850, `17cb:1107`) | `0x40000` – `0x4ffff` | — |
+| Segment `5` | No device enumerates on this laptop | `0x50000` – `0x5ffff` | — |
+| Segment `6` (`0006`) | Internal NVMe SSD (`pcie6a`, `15b7:5015` on the unit measured) | `0x60000` – `0x6ffff` | `0x60100` (internal NVMe namespace controller) |
+
+Segments `2` and `7` have ranges in the IORT; Linux enumerates no controller on them on this laptop.
 
 ### Key Implication for Protected DMA
 

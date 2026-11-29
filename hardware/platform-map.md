@@ -8,7 +8,8 @@ Verified hardware addresses, clocks, retimers, PCIe segments, MMIO windows, and 
 
 | Property | Hinge-side USB-C port (Router 0) | Trackpad-side USB-C port (Router 1) |
 | --- | --- | --- |
-| **USB4 host router MMIO** | `15600000.usb4` (`5c6:938`) | `15700000.usb4` (`5c6:938`) |
+| **USB4 host router MMIO** | `15600000.usb4` | `15700000.usb4` |
+| **Host router identity in sysfs** | vendor `0x328`, "Qualcomm Technologies, Inc. / Snapdragon 01A", generation 4 | Same |
 | **Native USB3 controller (`dwc3-qcom`)** | `a600000.usb` | `a800000.usb` |
 | **Tunnelled PCIe root complex** | `1c28000.pcie` (`17cb:0111`) | `1c20000.pcie` (`17cb:0111`) |
 | **Linux PCI segment (`linux,pci-domain`)** | `0000` (segment 0) | `0001` (segment 1) |

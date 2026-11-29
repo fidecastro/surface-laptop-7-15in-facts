@@ -2,6 +2,8 @@
 
 A curated, evidence-only technical hub for the **15-inch Microsoft Surface Laptop 7** (`microsoft,romulus15`, Qualcomm Snapdragon X Elite `X1E-80-100`) running Linux.
 
+> **Before trying an external GPU:** on retail firmware Linux has no IOMMU for devices behind the USB4 ports. Every GPU result here was obtained by explicitly trusting one PCIe function, which can then read and write all of the laptop's memory. A stock Nouveau probe of the Tesla P4 reset the laptop. See [firmware/el1-smmu-and-gunyah.md](firmware/el1-smmu-and-gunyah.md).
+
 Every figure, register offset, interrupt number, stream ID, and benchmark in this repository comes from controlled hardware measurements or direct source/firmware verification on retail hardware. Unverified speculation, raw captures, proprietary firmware blobs, and machine-specific identifiers (serials, UIDs, hostnames) are intentionally excluded.
 
 ---
@@ -14,7 +16,7 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 | **SoC** | Qualcomm Snapdragon X Elite (`X1E-80-100`) |
 | **Firmware** | Retail Surface UEFI `175.361.235` (enters UEFI & Linux at **EL1** under Gunyah) |
 | **Kernel** | Linux `7.3.6` arm64 (Omarchy base + Surface USB4/PCIe series) |
-| **USB4 / eGPU Dock Tested** | AOOSTAR AG03 (`8087:5786` router / `8086:5786` Intel Barlow Ridge PCIe switch) |
+| **USB4 / eGPU Dock Tested** | AOOSTAR AG03 (USB4 router: vendor `0x8087`, device `0x1234`, reported as "Intel TBT5"; PCIe switch `8086:5786`, Intel Barlow Ridge) |
 | **External GPUs Tested** | AMD Radeon Pro WX 2100 (`1002:6995` / `1002:aae0`), cooled NVIDIA Tesla P4 (`10de:1bb3`) |
 
 ---
@@ -29,6 +31,7 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 ## Repository Map
 
 ### Hardware & Platform
+- [hardware/everyday-status.md](hardware/everyday-status.md) — What works in daily use under Linux and what does not: display, Wi-Fi, touch, cameras, audio, battery and charging, sleep, heat and fan, clock, storage, video decode and encode.
 - [hardware/platform-map.md](hardware/platform-map.md) — Verified USB4 routers (`15600000.usb4`, `15700000.usb4`), `dwc3-qcom` controllers, tunnelled PCIe roots (`1c28000.pcie`, `1c20000.pcie`), PS8830 retimers, MMIO windows, DesignWare MSI SPIs, and GCC router USB PIPE clock registers.
 - [hardware/acpi-iort-and-smmu.md](hardware/acpi-iort-and-smmu.md) — Physical ACPI IORT stream-ID routing (`apps_smmu` `0x15000000` vs. `pcie_smmu` `0x15400000`, segments `0`–`7`, internal NVMe `0x60100`).
 
@@ -58,4 +61,6 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 
 ## License
 
-All documentation and measurement tables in this repository are licensed under [CC-BY-4.0](LICENSE).
+All documentation and measurement tables in this repository are licensed under [CC-BY-4.0](LICENSE). Short excerpts of Linux kernel source quoted in the reports remain under the kernel's GPL-2.0 licence.
+
+Nothing here was tested on the 13.8-inch model (`microsoft,romulus13`), which differs at least in its touchscreen.

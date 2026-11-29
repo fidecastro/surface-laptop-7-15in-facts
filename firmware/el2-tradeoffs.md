@@ -20,7 +20,7 @@ On `x1e80100`, ARM64 **EL2** (hypervisor privilege) is not only about KVM virtua
 | --- | --- | --- |
 | **External USB4 PCIe DMA isolation** | Unavailable (`pcie_smmu` closed to HLOS; explicit opt-in unprotected DMA only) | Possible if Linux owns `pcie_smmu` (`0x15400000`) with external segment `0`/`1` `iommu-map` and `SIDSIZE >= 19` *(unmeasured on `romulus15`)* |
 | **GICv3 ITS on external PCIe** | Broken under Gunyah on hot-unplug (hinge uses DesignWare iMSI-RX; trackpad uses INTx) | Hardware GICv3 ITS directly owned by Linux *(unmeasured on `romulus15`)* |
-| **Deep system sleep** | Works cleanly (including USB4 dock teardown/rebuild on wake) | Reported broken on Surface X1E at EL2 (`s2idle` only) |
+| **Deep system sleep** | Works (0.347 W asleep over 9.1 h; USB4 dock torn down and rebuilt on wake), but a stock install wakes by itself and only the power button wakes it: see [../hardware/everyday-status.md](../hardware/everyday-status.md) | Reported broken on Surface X1E at EL2 (`s2idle` only) |
 | **Hardware video decode (`iris`)** | Available | Disabled in upstream `x1-el2.dtso` |
 | **Compute DSP (`cdsp`)** | Available | Reported disabled in Surface EL2 setups |
 | **ADSP & USB-C Type-C continuity** | Works cleanly | Requires keeping DSP streams off `apps_smmu` (commit `8ba94ea5c001`, not in shipped `v7.3.6` `x1-el2.dtso`); SMP2P version (`v1`/`v2`) on `romulus15` at EL2 unmeasured |

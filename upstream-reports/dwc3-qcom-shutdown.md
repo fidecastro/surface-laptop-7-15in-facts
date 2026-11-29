@@ -3,6 +3,8 @@
 Draft upstream note for `linux-usb@vger.kernel.org`.
 Observed on Linux `v7.3.6` (arm64, Snapdragon X Elite Surface Laptop 7) during system reboot with a USB4 dock attached.
 
+**Scope:** nothing in mainline Linux triggers this. It needs a second driver that releases the bound `dwc3-qcom` device during system shutdown, which the out-of-tree USB4 host router driver for this laptop did. The report is a hardening suggestion for `dwc3-qcom`, not a mainline regression.
+
 ## Symptom
 
 Rebooting with a USB4 dock attached panicked in PID 1 (`kernel_restart` → `device_shutdown`), reproducing 3/3 times before workaround:

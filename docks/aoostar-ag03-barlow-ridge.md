@@ -1,6 +1,6 @@
 # AOOSTAR AG03 (Intel Barlow Ridge `8086:5786`) Card-Facing PCIe Slot: Gen 3 → Gen 1 Error Storm & Cross-GPU Measurements
 
-Measured on Linux `7.3.6` (arm64, Surface Laptop 7 15", USB4 40 Gb/s = 2 × 20 Gb/s bonded lanes) with an AOOSTAR AG03 Thunderbolt 5 / USB4 eGPU dock (`8087:5786` router / `8086:5786` Intel Barlow Ridge PCIe switch) and two independent GPUs: an AMD Radeon Pro WX 2100 (`1002:6995`, Polaris 12) and a cooled NVIDIA Tesla P4 (`10de:1bb3`, Pascal GP104).
+Measured on Linux `7.3.6` (arm64, Surface Laptop 7 15", USB4 40 Gb/s = 2 × 20 Gb/s bonded lanes) with an AOOSTAR AG03 Thunderbolt 5 / USB4 eGPU dock (USB4 router: vendor `0x8087`, device `0x1234`, reported as "Intel TBT5"; PCIe switch `8086:5786`, Intel Barlow Ridge) and two independent GPUs: an AMD Radeon Pro WX 2100 (`1002:6995`, Polaris 12) and a cooled NVIDIA Tesla P4 (`10de:1bb3`, Pascal GP104).
 
 ---
 
