@@ -53,6 +53,17 @@ See [../usb4-pcie/gpu-benchmarks.md](../usb4-pcie/gpu-benchmarks.md#4-userspace-
 
 ---
 
+### 4. Idle link at Gen 1 and what its errors cost the host (2026-11-29)
+
+Daily use on the laptop, Tesla P4 on the hinge-side port with dedicated MSI, NVIDIA `580.196.11`, kernel series rebased on Omarchy's `7.3.6-16` recipe:
+
+- **The link also drops when the card idles, not only at close.** With one program holding the card open and doing nothing, the link was at Gen 3 ×4 with no corrected error in the first 5 s window, then at Gen 1 ×4 with the card's Replay Timer Timeout status bit setting again within every following 5 s window. While a program queried the card the driver reported Gen 3.
+- **At Gen 1 the card reports replay timeouts continuously, and each one raised an AER interrupt at the root port:** about 7,000 a second after one open and close, and 40,763 a second (measured over 3 s) on a link that enumerated already at Gen 1. The slot's Link Control 2 read a 2.5 GT/s target speed and did not take a write of 8 GT/s followed by a retrain.
+- **The interrupts, not the errors, hurt the host.** They all landed on CPU 0, which serves most of this laptop's interrupt threads. The desktop turned sluggish, the trackpad's SPI HID driver logged a failed reset, and the video decoder's runtime suspend waited in `disable_irq()` for four hours, blocking every open of its device nodes. It completed by itself when the card was detached.
+- **Clearing Correctable Error Reporting Enable in the root port's Root Error Command register stopped it:** 40,763 interrupts a second before, 0 after, through two further opens of the card. The retries continue underneath and are corrected. [`sl7-egpu` `v0.2.1`](https://github.com/fidecastro/sl7-egpu/releases/tag/v0.2.1) does this at attach.
+
+One laptop, one enclosure, one card, one afternoon. Not established: whether the idle drop is the NVIDIA driver's link power management or the slot's own behaviour, and whether a Gen 1 link on this slot retries with other cards.
+
 ## What the Traces Rule Out
 
 - **Not host Linux PCI config writes:** A tracefs probe on `pci_generic_config_write` covering `PCI Command`, `Link Control`, and `Link Control 2` on both `0000:02:00.0` (Intel slot) and `0000:03:00.0` (GPU) — validated with positive-control Command writes and zero dropped events — recorded **zero host writes selecting Gen 1** on either device.
@@ -77,6 +88,7 @@ Also note when sampling links: **`LNKSTA` (current negotiated speed) changes fir
 
 - **AMD GPUs on Linux (`amdgpu`):** If you see `RxErr` floods, stutters, or link instability right after `amdgpu` loads on an AG03, test clearing `PP_PCIE_DPM_MASK` (`0x4`) in `amdgpu.ppfeaturemask` (e.g., `0xfff7bfff` → `0xfff7bffb`; note `ppfeaturemask` is a read-only module parameter `0444`, so set it at module load / boot).
 - **NVIDIA GPUs on Linux:** Prefer dedicated MSI (`EnableMSI=1`) so any correctable AER bursts on a Gen 1 open/close transition cannot share an interrupt line with root-port AER and stall `free_irq` during close.
+- **If the host turns sluggish with an NVIDIA card attached:** look at the AER interrupt count in `/proc/interrupts`. A link idling at Gen 1 can raise tens of thousands of corrected-error interrupts a second; turning off the root port's corrected-error interrupt removes the cost (section 4 above).
 - **After a bad Gen 1 session:** If a card continues logging correctable errors on a fresh enumeration after unloading the driver, **power-cycle the AG03 enclosure** to reset the Barlow Ridge slot state cleanly.
 
 ## Open Questions
