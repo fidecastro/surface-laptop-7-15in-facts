@@ -13,14 +13,14 @@ All graphics and compute runs verified host integrity afterward (clean return to
 | Plain-plug USB3 tunnel + GbE traffic after idle | **Pass** | **Pass** |
 | PCIe + USB3 tunnels together & clean unplug | **Pass** | **Pass** |
 | System sleep/wake with dock attached | **Pass** | **Pass** |
-| Dock-attached system reboot (`surface-laptop-7-usb4` commit `e2ea3c8`+) | **Pass** | — |
-| Clean deauthorization (`tunnel_stopping`, 0 `CmpltTO`) | **Pass** (`e2ea3c8`) | **Pass** |
-| AMD WX 2100 HD Audio bidirectional CORB/RIRB DMA | **Pass** (`codec 0x1002aa01`, INTx) | — |
-| AMD WX 2100 offscreen OpenGL/Mesa render (INTx) | **Pass** (64/64 pixels, 0 PCIe errors with DPM off) | Not yet run |
-| AMD WX 2100 offscreen render (**DesignWare MSI**) | **Pass** (64/64 pixels, 41 MSIs, 0 PCIe errors) | N/A (INTx-only at EL1) |
-| NVIDIA Tesla P4 (cooled, R580 `580.196.11` arm64) **DesignWare MSI** + last close returned | **Pass** (254–277 ms close with correctable replay errors) | Not yet run |
-| NVIDIA Tesla P4 **NVML VRAM & CUDA round trip** | **Pass** (7.5 GiB total reported by NVML, 4,096/4,096 words verified) | Not yet run |
-| NVIDIA Tesla P4 **90-second sustained CUDA soak** | **Pass** (6,127 launches, 25,096,192/25,096,192 words, 0 errors during CUDA) | Not yet run |
+| Dock-attached system reboot (`surface-laptop-7-usb4` `v0.1.0-alpha`) | **Pass** | Not yet run |
+| Clean deauthorization (`tunnel_stopping`, 0 `CmpltTO`) | **Pass** | **Pass** |
+| AMD WX 2100 HD Audio bidirectional CORB/RIRB DMA | **Pass** (`codec 0x1002aa01`, INTx) | Not yet run |
+| AMD WX 2100 offscreen OpenGL/Mesa render (INTx, PCIe DPM off) | **Pass** (64/64 pixels, 0 PCIe errors) | Not yet run |
+| AMD WX 2100 offscreen render (**DesignWare MSI**, PCIe DPM off) | **Pass** (64/64 pixels, 0 PCIe errors; verified both manually and via `sl7-egpu` with busy-detach check) | N/A (INTx-only at EL1) |
+| NVIDIA Tesla P4 (cooled, R580 `580.196.11` arm64) driver bind + IRQ | **Pass** (dedicated DesignWare MSI; verified manually and via `sl7-egpu`) | **Pass** (shared INTA on GIC SPI 306 via `sl7-egpu --no-msi`) |
+| NVIDIA Tesla P4 **NVML VRAM & CUDA round trip** | **Pass** (bench: 7.5 GiB NVML, 4,096/4,096 words; `sl7-egpu` hinge CUDA not yet run) | **Pass** (via `sl7-egpu --no-msi`: 7.5 GiB NVML, 4,096/4,096 words, busy-detach check) |
+| NVIDIA Tesla P4 **90-second sustained CUDA soak** | **Pass** (bench: 6,127 launches, 25,096,192/25,096,192 words, Gen 3 ×4, 0 errors during CUDA) | Not yet run |
 | Hardware-enforced IOMMU DMA protection at EL1 | **Unavailable** (see [../firmware/el1-smmu-and-gunyah.md](../firmware/el1-smmu-and-gunyah.md)) | **Unavailable** |
 
 ---
@@ -52,5 +52,17 @@ All graphics and compute runs verified host integrity afterward (clean return to
 | **NVIDIA Xid errors** | **0** | **0** |
 | **Last close (`close(/dev/nvidia0)`)** | Returned in **254 ms** with root AER enabled | Returned in **277 ms** with root AER enabled |
 | **Open / close link caveat** | Gen 1 ×4 replay dip during open (~428 ms) and close/cleanup (final P4 correctables `24,430`; 0 fatal/nonfatal) | Gen 1 ×4 replay dip during open and close/cleanup (final P4 correctables `21,828`; 0 fatal/nonfatal). Cleared completely by AG03 power cycle |
+
+---
+
+## 4. Userspace Helper Verification (`sl7-egpu`)
+
+Physical hardware checks run through the standalone [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) tool on top of [`surface-laptop-7-usb4` `v0.1.0-alpha`](https://github.com/fidecastro/surface-laptop-7-usb4/releases/tag/v0.1.0-alpha) (including the named-driver `<function> <driver> reserve` interface):
+
+| Setup | Port & IRQ mode | Workload & link result | Busy-detach & teardown |
+| --- | --- | --- | --- |
+| **AMD Radeon Pro WX 2100** (`amdgpu`, `amdgpu.ppfeaturemask=0xfff7bffb` — PCIe DPM off) | Hinge (`--msi`, dedicated DesignWare MSI) | Unprivileged offscreen GLES render via Mesa `radeonsi`: **64 / 64** RGBA pixels verified, 2 GiB VRAM reported, **45 MSIs**, Gen 3 ×4 before draw and for 4 s after close, **0 AER errors** across all 5 path functions. Sibling audio function stayed held. | Refused detach while render node was open; after client exit restored hold, runtime PM, dock deauthorization, and native USB + internal NVMe control. |
+| **NVIDIA Tesla P4** (cooled, NVIDIA `580.196.11` arm64) | Trackpad (`--no-msi`, shared INTA on GIC SPI 306) | After enclosure power cycle (initial attempt stopped at context creation on one root replay timeout): NVML reported **7.5 GiB**, 16 KiB upload → CUDA kernel → 16 KiB download verified **4,096 / 4,096** 32-bit words, Gen 3 ×4 with flat PCIe counters across compute, 13 additional NVIDIA handler entries on the shared line, zero Xids or oopses. | Refused detach twice (with `/dev/nvidiactl` open and with a live CUDA context) while preserving trust/bind; last close returned in ~295 ms (with the expected Gen 1 close dip), then restored hold, unloaded `nvidia-uvm`/`nvidia`, and deauthorized the dock cleanly. |
+| **NVIDIA Tesla P4** (cooled, NVIDIA `580.196.11` arm64) | Hinge (default MSI) | Reserved and bound a fresh `nvidia` module with dedicated MSI on two consecutive attempts; both stopped before CUDA under the test harness's strict post-open root corrected-error check (+18 and +16 after first open; P4 replay count stayed flat). Hinge CUDA compute was verified separately on the research bench (Section 3). | Stopped before the busy-detach check; detach cleanly restored endpoint hold, native USB, and internal NVMe control on both runs. |
 
 *See [../docks/aoostar-ag03-barlow-ridge.md](../docks/aoostar-ag03-barlow-ridge.md) for the full cross-GPU analysis of the AG03 Gen 3 → Gen 1 open/close behavior.*

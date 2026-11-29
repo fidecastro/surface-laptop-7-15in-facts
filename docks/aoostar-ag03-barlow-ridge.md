@@ -1,6 +1,6 @@
 # AOOSTAR AG03 (Intel Barlow Ridge `8086:5786`) Card-Facing PCIe Slot: Gen 3 → Gen 1 Error Storm & Cross-GPU Measurements
 
-The hinge-side and trackpad-side tests used an AOOSTAR AG03 connected over USB4 to the 15-inch Surface Laptop 7. Its USB4 router returned `0x57868087` in ROUTER_CS_0 on both ports (vendor `8087`, device `5786`). Linux Thunderbolt sysfs reported device-ROM IDs `8087:1234` and the names “Intel” and “TBT5”. The switch ports returned PCI ID `8086:5786`, listed as the Intel JHL9480 Barlow Ridge bridge. The card-facing link measurements below used Linux 7.3.6 on the hinge-side port with a WX 2100 or a cooled Tesla P4. [PCI ID database](https://raw.githubusercontent.com/pciutils/pciids/master/pci.ids)
+The hinge-side and trackpad-side tests used an AOOSTAR AG03 connected over USB4 to the 15-inch Surface Laptop 7. Its USB4 router returned `0x57868087` in ROUTER_CS_0 on both ports (vendor `8087`, device `5786`). Linux Thunderbolt sysfs reported device-ROM IDs `8087:1234` and the names “Intel” and “TBT5”. The switch ports returned PCI ID `8086:5786`, listed as the Intel JHL9480 Barlow Ridge bridge. The card-facing link measurements below used Linux 7.3.6 across both USB4 ports with a WX 2100 or a cooled Tesla P4. [PCI ID database](https://raw.githubusercontent.com/pciutils/pciids/master/pci.ids)
 
 ---
 
@@ -40,6 +40,16 @@ On the **AMD Radeon Pro WX 2100**, disabling only `amdgpu`'s PCIe Dynamic Power 
 | **Sustained CUDA soak (90.010 s, dedicated MSI)** | **Gen 3 ×4 in 28,329 / 28,329 paired samples** | **0 new errors** on all 4 path functions (P4 flat at `719`, root flat at `847`) | **6,127 CUDA launches**, 95.73 MiB each way, **25,096,192 / 25,096,192 words verified**, 214 cumulative MSI handler entries by last close, zero Xids |
 | Last `close(/dev/nvidia0)` & cleanup | Drops back to Gen 1 ×4; stays Gen 1 during cleanup | Replays resume at Gen 1 (reaching ~21.8k–24.4k total by teardown); no fatal/nonfatal errors, no Xids | With dedicated MSI, close returned cleanly in 254–277 ms (with shared legacy INTx, the AER burst previously starved `free_irq → __synchronize_irq`) |
 | Fresh held enumeration *without* AG03 power cycle | Degraded | Correctables continued climbing (`165 → 225`) even driverless | **Cleared completely by cycling AG03 enclosure power** |
+
+### 3. Cross-Port & Userspace Helper Confirmation (`sl7-egpu`)
+
+Subsequent runs through [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) confirmed the same link pattern across **both** USB4 ports and **both** interrupt modes:
+
+- **AMD Radeon Pro WX 2100 on hinge (`--msi`, `amdgpu.ppfeaturemask=0xfff7bffb`):** stayed at Gen 3 ×4 before drawing and for 4 seconds after client close with **0 AER errors** across all 5 path functions.
+- **NVIDIA Tesla P4 on trackpad (`--no-msi`, shared INTA on GIC SPI 306):** completed a verified CUDA transfer (**4,096 / 4,096** words) at Gen 3 ×4 with flat PCIe counters throughout compute, then took the same Gen 1 ×4 drop and replay timeouts at last close (~295 ms close return) — confirming the close-time drop occurs on both ports and in both MSI and legacy-interrupt modes.
+- **NVIDIA Tesla P4 on hinge (default MSI):** bound and allocated dedicated MSI cleanly on two attempts, while root correctable counts still rose (+18 and +16) after first open before compute began.
+
+See [../usb4-pcie/gpu-benchmarks.md](../usb4-pcie/gpu-benchmarks.md#4-userspace-helper-verification-sl7-egpu) for the full helper verification table.
 
 ---
 

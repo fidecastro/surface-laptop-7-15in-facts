@@ -1,8 +1,8 @@
 # Surface Laptop 7 15" (`microsoft,romulus15`) — Verified Linux Hardware Facts
 
-A curated, evidence-only technical hub for the **15-inch Microsoft Surface Laptop 7** (`microsoft,romulus15`, Qualcomm Snapdragon X Elite `X1E-80-100`) running Linux.
+**TL;DR:** This is the receipts repo for running Linux on the **15-inch Microsoft Surface Laptop 7** (`X1E-80-100`). Everything in here was measured directly on retail hardware: what works day-to-day, how USB4/Thunderbolt works now (including AMD graphics rendering and 6,127 verified NVIDIA CUDA launches over 90 seconds), why retail firmware leaves external PCIe without an IOMMU at EL1, and what our dock/eGPU testing actually showed. No guesswork, no folklore, no raw dumps — just the verified numbers and upstream reports you can rely on.
 
-> **Before trying an external GPU:** on retail firmware Linux has no IOMMU for devices behind the USB4 ports. Every GPU result here was obtained by explicitly trusting one PCIe function, which can then read and write all of the laptop's memory. A stock Nouveau probe of the Tesla P4 reset the laptop. See [firmware/el1-smmu-and-gunyah.md](firmware/el1-smmu-and-gunyah.md).
+> **Before trying an external GPU:** on retail firmware Linux has no IOMMU for devices behind the USB4 ports. Each tunnelled endpoint function starts held (no driver, bus mastering off) until you explicitly trust it — and a trusted function can read and write all of the laptop's memory. A stock Nouveau probe of the Tesla P4 reset the laptop. See [firmware/el1-smmu-and-gunyah.md](firmware/el1-smmu-and-gunyah.md).
 
 Every figure, register offset, interrupt number, stream ID, and benchmark in this repository comes from controlled hardware measurements or direct source/firmware verification on retail hardware. Unverified speculation, raw captures, proprietary firmware blobs, and machine-specific identifiers (serials, UIDs, hostnames) are intentionally excluded.
 
@@ -23,8 +23,8 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 
 ## Companion Repositories & Software Used
 
-- **Kernel USB4/PCIe driver series:** [`surface-laptop-7-usb4`](https://github.com/fidecastro/surface-laptop-7-usb4) — Qualcomm USB4 host router, tunnelled PCIe root complex, and 15-inch Surface Laptop 7 Device Tree patches used for these measurements (the P4 CUDA benchmarks ran with the research bench on commit `e2ea3c8`).
-- **Userspace eGPU helper:** [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) (developed alongside `scripts/sl7-egpu` in the driver repository) — explicit EL1 per-function attach/detach tooling. Its revised NVIDIA path reserves the card before loading the driver; as of 2026-11-29, that sequence had passed emulation and fixture tests, with its first physical P4 bind still pending.
+- **Kernel USB4/PCIe driver series:** [`surface-laptop-7-usb4`](https://github.com/fidecastro/surface-laptop-7-usb4) ([`v0.1.0-alpha`](https://github.com/fidecastro/surface-laptop-7-usb4/releases/tag/v0.1.0-alpha)) — working Linux USB4 host router, tunnelled PCIe root complex, and 15-inch Surface Laptop 7 Device Tree patch series used for these measurements.
+- **Userspace eGPU helper:** [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) ([`v0.1.1`](https://github.com/fidecastro/sl7-egpu/releases/tag/v0.1.1)) — explicit per-function EL1 attach/detach tool. Verified on retail hardware with an AMD Radeon Pro WX 2100 (`amdgpu`, hinge port, `--msi`, PCIe DPM off) and a cooled NVIDIA Tesla P4 (NVIDIA `580.196.11`, bound on both ports, verified CUDA transfer on the trackpad port with `--no-msi`), including busy-detach refusal checks on both passing setups. See [usb4-pcie/gpu-benchmarks.md](usb4-pcie/gpu-benchmarks.md#4-userspace-helper-verification-sl7-egpu).
 
 ---
 
@@ -41,7 +41,7 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 
 ### USB4, PCIe & eGPU Verification
 - [usb4-pcie/bringup-findings.md](usb4-pcie/bringup-findings.md) — Hardware-verified discoveries across USB4/USB3/PCIe bring-up (router USB PIPE clock, tunnelled U2 exit stall, `dwc3-qcom` shutdown double-remove, Gunyah ITS stall, DesignWare MSI `PARF_INT_ALL_MASK`, `tunnel_stopping` teardown, and trackpad INTx hotplug deadlock).
-- [usb4-pcie/gpu-benchmarks.md](usb4-pcie/gpu-benchmarks.md) — Verified hardware results: AMD WX 2100 offscreen rendering (INTx + DesignWare MSI, 0 PCIe errors) and NVIDIA Tesla P4 CUDA (7.5 GiB NVML, DesignWare MSI, **6,127 verified launches / 25,096,192 verified words over 90 s** with 0 errors during compute).
+- [usb4-pcie/gpu-benchmarks.md](usb4-pcie/gpu-benchmarks.md) — Verified hardware results: AMD WX 2100 offscreen rendering (INTx + DesignWare MSI, including `sl7-egpu` with PCIe DPM off), NVIDIA Tesla P4 CUDA (7.5 GiB NVML, **6,127 verified launches / 25,096,192 verified words over 90 s** on hinge MSI; verified CUDA transfer via `sl7-egpu` on trackpad legacy INTx), and busy-detach checks.
 
 ### External Dock Characterization
 - [docks/aoostar-ag03-barlow-ridge.md](docks/aoostar-ag03-barlow-ridge.md) — Cross-GPU characterization of the AOOSTAR AG03 (`8086:5786`) card-facing PCIe Gen 3 → Gen 1 error storm, `LNKCTL2` target shift, four-class AER taxonomy, AMD `PP_PCIE_DPM_MASK` A/B, and practical owner guidance.
