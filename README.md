@@ -21,9 +21,10 @@ Every figure, register offset, interrupt number, stream ID, and benchmark in thi
 
 ---
 
-## Software used for the measurements
+## Companion Repositories & Software Used
 
-The tests used a development kernel with a Qualcomm USB4 host driver, a tunnelled PCIe root driver and device-tree changes for the 15-inch Surface. The P4 completed CUDA workloads using the research bench. The driver repository also contains the userspace attach/detach helper at `scripts/sl7-egpu`. Its revised NVIDIA path reserves the card before loading the driver. As of November 29, 2026, this sequence had passed emulation and helper tests. Its first successful bind to a physical P4 was still pending.
+- **Kernel USB4/PCIe driver series:** [`surface-laptop-7-usb4`](https://github.com/fidecastro/surface-laptop-7-usb4) — Qualcomm USB4 host router, tunnelled PCIe root complex, and 15-inch Surface Laptop 7 Device Tree patches used for these measurements (the P4 CUDA benchmarks ran with the research bench on commit `e2ea3c8`).
+- **Userspace eGPU helper:** [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) (developed alongside `scripts/sl7-egpu` in the driver repository) — explicit EL1 per-function attach/detach tooling. Its revised NVIDIA path reserves the card before loading the driver; as of 2026-11-29, that sequence had passed emulation and fixture tests, with its first physical P4 bind still pending.
 
 ---
 

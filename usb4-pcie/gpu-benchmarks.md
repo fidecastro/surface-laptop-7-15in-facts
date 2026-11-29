@@ -13,8 +13,8 @@ All graphics and compute runs verified host integrity afterward (clean return to
 | Plain-plug USB3 tunnel + GbE traffic after idle | **Pass** | **Pass** |
 | PCIe + USB3 tunnels together & clean unplug | **Pass** | **Pass** |
 | System sleep/wake with dock attached | **Pass** | **Pass** |
-| Dock-attached system reboot (build 26+) | **Pass** | — |
-| Clean deauthorization (`tunnel_stopping`, 0 `CmpltTO`) | **Pass** (build 26) | **Pass** |
+| Dock-attached system reboot (`surface-laptop-7-usb4` commit `e2ea3c8`+) | **Pass** | — |
+| Clean deauthorization (`tunnel_stopping`, 0 `CmpltTO`) | **Pass** (`e2ea3c8`) | **Pass** |
 | AMD WX 2100 HD Audio bidirectional CORB/RIRB DMA | **Pass** (`codec 0x1002aa01`, INTx) | — |
 | AMD WX 2100 offscreen OpenGL/Mesa render (INTx) | **Pass** (64/64 pixels, 0 PCIe errors with DPM off) | Not yet run |
 | AMD WX 2100 offscreen render (**DesignWare MSI**) | **Pass** (64/64 pixels, 41 MSIs, 0 PCIe errors) | N/A (INTx-only at EL1) |

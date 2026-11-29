@@ -1,6 +1,6 @@
 # Upstream Linux Kernel Reports & Status
 
-Index of upstream Linux kernel bug reports, patches, and community technical notes originating from Surface Laptop 7 (`microsoft,romulus15`) USB4 / PCIe bring-up.
+Index of upstream Linux kernel bug reports, patches, and community technical notes originating from Surface Laptop 7 (`microsoft,romulus15`) USB4 / PCIe bring-up. Statuses below are recorded as of **2026-11-29**.
 
 | Finding | Target Subsystem / List | Status | Verified Against |
 | --- | --- | --- | --- |

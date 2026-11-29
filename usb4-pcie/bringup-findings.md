@@ -31,7 +31,7 @@ Verified hardware discoveries made while bringing up USB4, USB3 tunnelling, and 
 ## 6. Planned Deauthorization Completion Timeout & Root-Port Disconnection Hazard
 - **Symptom:** Writing `authorized=0` tore down USB4 PCIe tunnel adapters ~20 ms before `PARF_INT_ALL_LINK_DOWN` fired, logging root-port `CmpltTO` and failed AER recovery even with zero endpoint drivers bound and bus mastering off.
 - **Verified fix:** Notify `pcie-qcom-usb4` (`qcom_usb4_pcie_tunnel_stopping()`) *before* disabling PCIe adapters to block outbound slave space (`PARF_ECAM_BLOCKER_EN`) and mark **only `port->subordinate`** disconnected (keeping the local on-SoC root port `0000:00:00.0` connected so `aer_irq()` cannot read `0xffffffff` and emit a spurious fatal AER error).
-- **Hardware proof:** Clean teardown on build 26 with `"tunnel stopping, address space blocked"` and zero `CmpltTO` or failed AER recovery.
+- **Hardware proof:** Clean teardown on driver commit `e2ea3c8` with `"tunnel stopping, address space blocked"` and zero `CmpltTO` or failed AER recovery.
 
 ## 7. Trackpad-Side INTx Hotplug Self-Deadlock
 - **Symptom:** With the trackpad-side root (`1c20000.pcie`) running on legacy INTx, unplugging deadlocked `pciehp`'s interrupt thread inside `pcie_bwnotif_remove() → free_irq()` on the shared INTx line.
