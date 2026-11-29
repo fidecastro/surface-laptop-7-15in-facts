@@ -37,6 +37,19 @@ Verified hardware discoveries made while bringing up USB4, USB3 tunnelling, and 
 - **Symptom:** With the trackpad-side root (`1c20000.pcie`) running on legacy INTx, unplugging deadlocked `pciehp`'s interrupt thread inside `pcie_bwnotif_remove() → free_irq()` on the shared INTx line.
 - **Verified workaround:** Disable `bridge->native_pcie_hotplug = 0` on the INTx-only root complex; router teardown removes the PCI bus cleanly (~0.5 s).
 
-## 8. System Sleep & Teardown Timings (Measured)
+## 8. Host-Side USB4 Retimer Scan Causes 0.2 s Fresh-Plug Arrival Drops
+- **Symptom:** Without the quirk, ~4 in 10 fresh plugs (6 of 13 arrival sequences across both ports, up to 3 consecutive drops per plug) dropped the dock ~0.195 s after discovery and rediscovered it ~0.5–0.7 s later, causing tunnels created during that window to fail.
+- **Control-channel trace:** About 0.11 s into the Thunderbolt core's host-side `tb_retimer_scan()`, the in-flight sideband transaction aborted early with a completion error (`RC=1, NR=0`, `-EIO`, at `105.8–106.8 ms` vs. the normal `~313 ms` `NR=1` `-ENODEV` timeout on held plugs), followed ~52 ms later by hot-unplug events on host lanes `0:2` and `0:3`.
+- **Controlled A/B on one diagnostic boot (AG03, both ports):**
+  - Stock host scan: **2 / 6** fresh plugs dropped.
+  - Host scan addressing on-board retimer index 1 only: **4 / 9** dropped (ruling out absent index 2 as the sole trigger).
+  - Host scan skipped (dock-side scan kept): **0 / 10** dropped.
+  - Host scan skipped with a `1,490 ms` delay in its place: **0 / 11** dropped (proving the sideband traffic itself, not the earlier timing of CL/TMU/USB3 setup, is the trigger).
+- **Verified fix (`surface-laptop-7-usb4` `v0.1.1-alpha`, patch 0025):** Add router quirk `QUIRK_NO_RETIMER_SCAN` for the X1E80100 host router (`05c6:0938`), skipping `tb_retimer_scan()` on host lane adapters while keeping device-router scans active. Nothing is lost on the host side because the on-board PS8830 retimers are driven over I2C and report unknown NVM format to USB4 scan.
+- **Hardware proof:** **0 drops in 20 fresh plugs** across both ports (7 trackpad, 13 hinge; **0 / 41** combined with the diagnostic modes), with dock retimer `0-2:1.1` still discovered and USB 3 dock bring-up time dropping from **2.45 s to 0.96 s**.
+- **Open:** Which specific sideband operation inside the host scan triggers the fault, and whether non-AG03 docks exhibit the same behavior.
+
+## 9. System Sleep & Teardown Timings (Measured)
 - **System sleep with dock attached:** Both USB3 and PCIe tunnels stop before sleep and rebuild on wake (~6 s for router start + ~4 s for SuperSpeed devices); the dock returns unauthorized on wake (safe default).
+- **Dock USB 3 bring-up time (fresh plug):** ~0.96 s with `QUIRK_NO_RETIMER_SCAN` (`v0.1.1-alpha`), down from ~2.45 s before.
 - **Unplug teardown to native USB3 return:** ~3 s (hinge with PCIe tunnel), ~0.5 s (trackpad with PCIe tunnel), ~40 ms (USB3 guest handoff only).

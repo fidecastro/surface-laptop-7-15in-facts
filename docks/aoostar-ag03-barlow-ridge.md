@@ -47,7 +47,7 @@ Subsequent runs through [`sl7-egpu`](https://github.com/fidecastro/sl7-egpu) con
 
 - **AMD Radeon Pro WX 2100 on hinge (`--msi`, `amdgpu.ppfeaturemask=0xfff7bffb`):** stayed at Gen 3 ×4 before drawing and for 4 seconds after client close with **0 AER errors** across all 5 path functions.
 - **NVIDIA Tesla P4 on trackpad (`--no-msi`, shared INTA on GIC SPI 306):** completed a verified CUDA transfer (**4,096 / 4,096** words) at Gen 3 ×4 with flat PCIe counters throughout compute, then took the same Gen 1 ×4 drop and replay timeouts at last close (~295 ms close return) — confirming the close-time drop occurs on both ports and in both MSI and legacy-interrupt modes.
-- **NVIDIA Tesla P4 on hinge (default MSI):** bound and allocated dedicated MSI cleanly on two attempts, while root correctable counts still rose (+18 and +16) after first open before compute began.
+- **NVIDIA Tesla P4 on hinge (`msi=auto`, dedicated MSI):** bound on the first physical plug event via automatic attach; after a brief post-open aggregate root counter settle (23 quiet Gen 3 ×4 samples over 513.2 ms), completed a verified CUDA transfer (**4,096 / 4,096** words, 7.5 GiB NVML) at Gen 3 ×4 throughout compute, then took the expected Gen 1 ×4 drop at last close.
 
 See [../usb4-pcie/gpu-benchmarks.md](../usb4-pcie/gpu-benchmarks.md#4-userspace-helper-verification-sl7-egpu) for the full helper verification table.
 
