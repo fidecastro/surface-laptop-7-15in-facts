@@ -16,7 +16,13 @@ On `x1e80100`, ARM64 **EL2** (hypervisor privilege) is not only about KVM virtua
 
 **Microsoft does owners of the 15-inch Surface Laptop 7 a disservice by offering no documented, supported way to choose a Linux EL2 boot on the retail firmware we tested.** Owners lose the use of KVM on the normal Linux boot. The cost also shows up at the dock. Our Radeon rendered and our Tesla P4 ran CUDA, but both required the owner to trust the card with unrestricted DMA access to system memory. We ask Microsoft to provide an owner-selectable EL2 handoff and document how Linux can take ownership of the PCIe IOMMU while keeping internal storage usable. [Microsoft’s Surface UEFI settings](https://learn.microsoft.com/en-us/surface/manage-surface-uefi-settings) · [Measured eGPU results and DMA protection requirements](el1-smmu-and-gunyah.md#4-what-remains-to-establish-protected-external-dma)
 
-The community’s `slbounce` work is evidence that an alternate EL2 launch is worth tracking on Snapdragon X. It relies on unintended behavior in a Microsoft-signed Windows launch component. Our project excludes exploit-based activation from physical testing. A documented handoff for this model would reopen the EL2 trial. A separate firmware service giving EL1 Linux an IOMMU domain for the external GPU would also let us pursue protected DMA. [Upstream rationale for the X1 EL2 overlay](https://lists.openwall.net/linux-kernel/2025/05/03/172)
+#### What the Secure Launch workaround exploits
+
+On these Qualcomm systems, Gunyah normally holds EL2. Windows Secure Launch can replace it with the Windows hypervisor through a Microsoft-signed launch component, `tcblaunch.exe`. The weakness is in how older versions handle a failed launch. The component can relinquish control while hypervisor privilege is still reachable by code outside the signed component. Nikita Travkin’s `slbounce` uses that gap to let Linux start at EL2. [Travkin’s account to the Linux kernel mailing list](https://lkml.iu.edu/hypermail/linux/kernel/2505.0/02648.html) · [Microsoft’s description of the intended Secure Launch trust boundary](https://learn.microsoft.com/en-us/windows/security/threat-protection/windows-defender-system-guard/how-hardware-based-root-of-trust-helps-protect-windows)
+
+TrenchBoot independently observed a minimal Linux kernel report EL2 on a Lenovo ThinkPad X13s Gen 1 and published its findings. On our 15-inch Surface, the warm and cold probes only measured the ordinary EFI entry. We have no hardware result for `slbounce` or protected external GPU DMA via that route. [TrenchBoot’s Qualcomm Secure Launch study](https://trenchboot.org/blueprints/Qualcomm_DRTM/)
+
+We retain this as a research lead and exclude exploit-based activation from physical testing. A documented EL2 handoff for this model would reopen the boot trial. A firmware service giving EL1 Linux a translated IOMMU domain for the external GPU would separately let us test protected DMA.
 
 ---
 
