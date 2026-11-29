@@ -12,6 +12,12 @@ On `x1e80100`, ARM64 **EL2** (hypervisor privilege) is not only about KVM virtua
 - While Gunyah occupies EL2, `pcie_smmu` is closed to EL1 Linux and Gunyah's ITS emulation stalls on external PCIe hot-removal.
 - The factory recovery and installation images contain `tcblaunch.exe`. With the WX 2100 enumerated, Windows Recovery reported Hyper-V root-partition privileges and a selected hypervisor IOMMU provider. The diagnostic did not trace the launch handoff or establish the Radeon functions’ individual DMA domains.
 
+### Owner control of EL2
+
+**Microsoft does owners of the 15-inch Surface Laptop 7 a disservice by offering no documented, supported way to choose a Linux EL2 boot on the retail firmware we tested.** Owners lose the use of KVM on the normal Linux boot. The cost also shows up at the dock. Our Radeon rendered and our Tesla P4 ran CUDA, but both required the owner to trust the card with unrestricted DMA access to system memory. We ask Microsoft to provide an owner-selectable EL2 handoff and document how Linux can take ownership of the PCIe IOMMU while keeping internal storage usable. [Microsoft’s Surface UEFI settings](https://learn.microsoft.com/en-us/surface/manage-surface-uefi-settings) · [Measured eGPU results and DMA protection requirements](el1-smmu-and-gunyah.md#4-what-remains-to-establish-protected-external-dma)
+
+The community’s `slbounce` work is evidence that an alternate EL2 launch is worth tracking on Snapdragon X. It relies on unintended behavior in a Microsoft-signed Windows launch component. Our project excludes exploit-based activation from physical testing. A documented handoff for this model would reopen the EL2 trial. A separate firmware service giving EL1 Linux an IOMMU domain for the external GPU would also let us pursue protected DMA. [Upstream rationale for the X1 EL2 overlay](https://lists.openwall.net/linux-kernel/2025/05/03/172)
+
 ---
 
 ## 2. Known Trade-Offs (EL1 vs. EL2 on X1E / Surface Hardware)

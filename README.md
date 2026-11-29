@@ -36,7 +36,7 @@ The tests used a development kernel with a Qualcomm USB4 host driver, a tunnelle
 
 ### Firmware, EL1/EL2 & Protected DMA
 - [firmware/el1-smmu-and-gunyah.md](firmware/el1-smmu-and-gunyah.md) — Complete audit of EL1 PCIe SMMUv3 ownership on retail Surface UEFI `175.361.235`, the `0x02001506` preboot-only trap, Gunyah HVC/SMCCC cap, EL2 Device Tree gaps, and what a clean vendor firmware path for protected DMA would look like.
-- [firmware/el2-tradeoffs.md](firmware/el2-tradeoffs.md) — Concise conceptual overview of EL1 vs. EL2 architecture and known daily-driver trade-offs.
+- [EL1 and EL2 trade-offs](firmware/el2-tradeoffs.md) covers the boot measurements and daily use. [Owner control of EL2](firmware/el2-tradeoffs.md#owner-control-of-el2) explains what owners lose and what we ask Microsoft to provide.
 
 ### USB4, PCIe & eGPU Verification
 - [usb4-pcie/bringup-findings.md](usb4-pcie/bringup-findings.md) — Hardware-verified discoveries across USB4/USB3/PCIe bring-up (router USB PIPE clock, tunnelled U2 exit stall, `dwc3-qcom` shutdown double-remove, Gunyah ITS stall, DesignWare MSI `PARF_INT_ALL_MASK`, `tunnel_stopping` teardown, and trackpad INTx hotplug deadlock).
