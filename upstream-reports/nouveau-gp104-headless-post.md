@@ -3,6 +3,8 @@
 Draft upstream bug report for `nouveau@lists.freedesktop.org` and `dri-devel@lists.freedesktop.org`.
 Verified against Linux `v7.3.6` (arm64) on a cooled headless NVIDIA Tesla P4 (`GP104`, PCI `10de:1bb3`) attached behind a USB4 PCIe tunnel on a Snapdragon X Elite laptop (no x86 BIOS / UEFI GOP POST).
 
+> **Mainline status (checked 2026-11-29 at `4f069ab1e`):** issue 1 below is already changed in mainline. There, `gf100_devinit_preinit()` no longer tests the return value of `nvkm_devinit_disable()`; it tests `device->disp`. The analysis below describes Linux `v7.3.6`, where the old test is still present, and the `7.3.y` series does not have the change. The mainline version has not been tested on this card. Issue 2 (`gp102_ram_new()`) is unchanged in mainline. A correction saying this was sent to the list on 2026-11-29.
+
 ---
 
 ## Summary
